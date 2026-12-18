@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="application-name" content="rua-public"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rua · 机械臂工作台</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body class="simple">
+<main id="desk" hidden></main>
+<header><div class="wrap bar">
+  <div class="brand"><img src="/mark.svg" alt="">rua<span>v0.3</span></div>
+  <nav><button id="home" class="current"><i data-lucide="layout-dashboard"></i>工作台</button><button id="history"><i data-lucide="scroll-text"></i>操作日志</button></nav>
+  <div id="cameraLayout" role="group" aria-label="双视角布局" hidden>
+    <button type="button" data-camera="both" aria-pressed="true"><i data-lucide="columns-2"></i>双画面</button>
+    <button type="button" data-camera="0" aria-pressed="false">近景优先</button>
+    <button type="button" data-camera="1" aria-pressed="false">全景优先</button>
+  </div>
+  <button id="connect" title="查看连接详情"><span class="bulb"></span><b id="state">正在连接</b><i data-lucide="chevron-down"></i></button>
+</div></header>
+<main class="wrap">
+  <section class="left">
+    <section class="cameras" aria-label="双视角实时画面">
+      <article class="panel camera" id="camera0">
+        <div class="feed-bar">
+          <h2><span class="channel">01</span>夹爪近景</h2>
+          <span class="signal" role="status">连接中</span>
+          <button aria-label="放大 夹爪近景" class="enlarge" title="放大画面"><i data-lucide="maximize"></i></button>
+        </div>
+        <div class="frame">
+          <canvas hidden aria-label="夹爪近景 彩色画面"></canvas>
+          <div class="no-frame">等待画面</div>
+          <div class="caption" hidden><span class="dimensions"></span><span class="frame-age"></span></div>
+        </div>
+      </article>
+      <article class="panel camera" id="camera1">
+        <div class="feed-bar">
+          <h2><span class="channel">02</span>工作区全景</h2>
+          <span class="signal" role="status">连接中</span>
+          <button aria-label="放大 工作区全景" class="enlarge" title="放大画面"><i data-lucide="maximize"></i></button>
+        </div>
+        <div class="frame">
+          <canvas hidden aria-label="工作区全景 采集画面"></canvas>
+          <div class="no-frame">等待画面</div>
+          <div class="caption" hidden><span class="dimensions"></span><span class="frame-age"></span></div>
+        </div>
+      </article>
+    </section>
+    <section class="view panel" id="view">
+      <div id="scene"></div>
+      <div class="identify"><h1>六轴机械臂</h1><div class="mode"><span id="source">模拟预览</span><span id="machine">等待数据</span></div></div>
+      <div class="tools">
+        <button id="fit" title="复位视角" aria-label="复位视角"><i data-lucide="scan"></i></button>
+        <button id="grid" title="显示或隐藏网格" aria-label="网格" aria-pressed="true"><i data-lucide="grid-3x3"></i></button>
+        <button id="expand" aria-label="切换大视图" title="切换大视图"><i data-lucide="maximize"></i></button>
+      </div>
+      <svg id="axes" aria-label="空间坐标轴" viewBox="0 0 96 96"></svg>
+      <div class="views"><button id="live" disabled>实时只读</button><button id="sim" class="selected">模拟预览</button></div>
+      <div id="previewHint" hidden></div>
+      <div class="zoom"><button id="out" aria-label="缩小"><i data-lucide="minus"></i></button><span id="scale">100%</span><button id="in" aria-label="放大"><i data-lucide="plus"></i></button></div>
+      <span id="paused" hidden></span>
+    </section>
+    <section class="panel force" id="force">
+      <div class="line">
+        <h2><i data-lucide="activity"></i>六维力</h2>
+        <div class="force-state"><span class="signal" role="status">连接中</span><span id="forceAge"></span></div>
+      </div>
+      <div class="force-grid"></div>
+      <div class="force-foot"><span id="forceUnits">力 N　力矩 N·m</span><span id="trendLabel">近 6 秒趋势</span></div>
+    </section>
+    <section class="panel pose">
+      <div class="line"><h2><i data-lucide="axis-3d"></i><span id="poseTitle">模拟 TCP</span></h2><span class="units">基座系 · mm / °</span></div>
+      <div id="coords"></div>
+      <div id="toolOffset"></div>
+    </section>
+  </section>
+  <section class="panel controls">
+    <div class="line control-header">
+      <h2><i data-lucide="sliders-horizontal"></i><span id="controlTitle">模拟控制</span></h2>
+      <span id="manualTag" hidden>单击即执行</span>
+      <button id="leaveManual" title="退出实体单步，已提交的动作不受影响" hidden>退出单步 <kbd>Esc</kbd></button>
+      <span id="simTag" class="tag"><i data-lucide="box"></i>仅仿真</span>
+    </div>
+    <div class="switch" role="group" aria-label="工作模式"><button id="jog" class="selected">模拟调节</button><button id="saved">模拟点位 <span id="count">0</span></button><button id="manual" aria-describedby="manualReasonText" disabled>实体单步</button></div>
+    <div id="manualReason" hidden>
+      <span id="manualReasonText" role="status"></span>
+      <button type="button" id="reasonLog">查看日志</button>
+    </div>
+    <section id="manualNotice" hidden>
+      <div id="stepFeedback" data-phase="ready" role="status" aria-atomic="true">
+        <strong id="stepPhase">就绪</strong>
+        <span id="stepMessage">等待选择动作</span>
+      </div>
+      <p>仅限现场手动操作，请先核对路径。</p>
+    </section>
+    <div id="adjust">
+      <div class="line motion-mode">
+        <div class="segment" role="group" aria-label="运动类型">
+          <button id="jointMode" class="selected">关节</button><button id="tcpMode">末端 TCP</button>
+        </div>
+        <span id="jointLabel">六轴角度 · °</span>
+        <div class="segment" id="frames" role="group" aria-label="增量坐标系" hidden>
+          <button id="baseFrame" class="selected" title="沿机械臂基座坐标轴运动">基座</button>
+          <button id="toolFrame" title="沿当前工具坐标轴运动">工具</button>
+        </div>
+      </div>
+      <div id="realStep" hidden><span>单步 <span id="realStepSize"></span></span><span id="baseReadout" hidden>基座系读数</span></div>
+      <div class="line step" id="simStep"><span>单次步长</span><span id="stepTip">仅调节三维模型</span></div>
+      <div id="steps" role="group" aria-label="单次步长"></div>
+      <div id="joints"></div>
+    </div>
+    <div id="points" hidden></div>
+    <section id="gripper" aria-labelledby="gripTitle" hidden>
+      <div class="line grip-head">
+        <strong id="gripTitle"><i data-lucide="grip-horizontal"></i>夹爪</strong>
+        <span id="gripMeter" aria-hidden="true" hidden><span></span></span>
+        <span id="gripState" role="status"></span>
+        <button type="button" id="gripInit" title="初始化夹爪会向外张开，请先清空内外空间" hidden disabled>清空后初始化 · 张开</button>
+      </div>
+      <div class="grip-actions">
+        <button type="button" id="gripOpen" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5v14M22 5v14M9 8l-4 4 4 4m6-8 4 4-4 4M5 12h14"/></svg>
+          打开 <span>100%</span>
+        </button>
+        <button type="button" id="gripClose" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5v14M14 5v14M3 8l4 4-4 4m18-8-4 4 4 4"/></svg>
+          闭合至 50%
+        </button>
+      </div>
+    </section>
+    <div class="actions" id="simActions">
+      <button id="save"><i data-lucide="map-pin-plus"></i>记录点位</button>
+      <button id="reset"><i data-lucide="rotate-ccw"></i>重置模拟</button>
+      <button id="play" class="primary"><i data-lucide="play"></i><span>运行演示</span></button>
+      <button id="stop"><i data-lucide="square"></i>停止模拟</button>
+    </div>
+    <div class="note"><i data-lucide="info"></i><span id="hint">按键仅改变屏幕中的模型。</span></div>
+  </section>
+  <section class="panel last"><i data-lucide="activity"></i><b>最新记录</b><time id="time"></time><span id="event" role="status"></span><button id="all">全部日志<i data-lucide="chevron-right"></i></button></section>
+</main>
+<dialog id="cameraFocus" aria-label="放大画面"></dialog>
+<dialog id="details"><div class="line"><h2>连接详情</h2><button class="close" aria-label="关闭"><i data-lucide="x"></i></button></div><div id="info"></div><button id="retry">重新读取</button><button id="pauseFeeds">暂停预览，释放相机与力传感器</button></dialog>
+<dialog id="logs"><div class="line"><h2>操作日志</h2><button class="close" aria-label="关闭"><i data-lucide="x"></i></button></div><div id="entries"></div></dialog>
+</body></html>

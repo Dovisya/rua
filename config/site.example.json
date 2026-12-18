@@ -1,0 +1,22 @@
+{
+  "allowMotion": false,
+  "ssh": {
+    "adapterMac": "02:00:00:00:00:01",
+    "peer": "fe80::1234",
+    "user": "operator",
+    "hostKeyAlias": "rua-ipc.example"
+  },
+  "robot": {
+    "interface": "eth1",
+    "source": "192.0.2.10",
+    "peer": "192.0.2.20",
+    "mac": "02:00:00:00:00:02"
+  },
+  "devices": {
+    "usbCamera": null,
+    "usbCameraId": null,
+    "overviewCamera": null,
+    "gripper": null,
+    "force": null
+  }
+}

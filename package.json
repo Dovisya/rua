@@ -1,0 +1,36 @@
+{
+  "name": "rua",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Dual-camera AUBO i5H workbench with a standalone Three.js demo",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dovisya/rua.git"
+  },
+  "engines": {
+    "node": ">=22.15"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:web && npm run build:ipc",
+    "start": "npm run build:demo && node scripts/demo-server.mjs",
+    "test": "node --test tests/*.test.js",
+    "build:web": "esbuild src/web.js --bundle --minify --legal-comments=linked --outfile=public/app.js && npm run build:demo",
+    "build:demo": "node scripts/build-demo.mjs",
+    "build:ipc": "esbuild ipc/control.js --bundle --platform=node --format=cjs --target=node10.19 --outfile=ipc/control.cjs",
+    "deploy": "npm run check:site && npm run build:ipc && bash ipc/deploy.sh",
+    "start:live": "npm run check:site && npm run build:web && node server.js",
+    "check:site": "node site.js",
+    "test:python": "python3 -B -m unittest discover -s tests -p 'test_*.py'",
+    "test:ui": "npm run build:web && node tests/demo-ui.mjs && node tests/simple-ui.mjs && node tests/gripper-ui.mjs && node tests/gripper-ui.mjs --full && node tests/manual-layout.mjs && node tests/manual.mjs && node tests/manual.mjs --full"
+  },
+  "dependencies": {
+    "esbuild": "^0.25.10",
+    "lucide": "^0.468.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  }
+}
