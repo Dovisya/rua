@@ -2,6 +2,8 @@
 
 用一个浏览器窗口同时看工作区全景和夹爪近景，按轴调节 AUBO i5H 的末端位姿。rua 用 Node.js 连接工控机，用 Three.js 显示机械臂和目标位置。没有硬件也可以先跑一遍抓取演示。
 
+**[下载机械臂操作演示 · 高清中文字幕版 MP4](https://github.com/Dovisya/rua/releases/download/demo-2026-12-18/rua-demo-2026-12-18-zh.mp4)**　2 分 15 秒 · 1080 × 1920 · 511 MB　[视频详情与校验值](https://github.com/Dovisya/rua/releases/tag/demo-2026-12-18)
+
 [快速开始](#快速开始) · [硬件与接线](docs/hardware.md) · [部署与排错](docs/setup.md) · [MIT 许可证](LICENSE)
 
 ![rua 离线演示，左侧为工作区全景，右侧为夹爪提起黑板擦的近景，下方为平移、旋转和夹爪按键](docs/demo.png)
